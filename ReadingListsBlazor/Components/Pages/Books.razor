@@ -1,0 +1,55 @@
+﻿@page "/books"
+@using ReadingListsBlazor.Services
+@using ReadingListsBlazor.Models
+@inject IBookService BookService
+@rendermode InteractiveServer
+
+<PageTitle>All Books</PageTitle>
+
+<h2>Book Collection</h2>
+
+@if (books == null)
+{
+    <p><em>Loading books...</em></p>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var book in books)
+        {
+            <div class="col-md-3">
+                <div class="card h-100">
+                    @if (book.CoverImage != null)
+                    {
+                        <img src="@GetImageSource(book.CoverImage)"
+                             class="card-img-top"
+                             alt="@book.Title"
+                             style="height: 300px; object-fit: cover;" />
+                    }
+                    <div class="card-body">
+                        <h5 class="card-title">@book.Title</h5>
+                        <p class="card-text text-muted">by @book.Author</p>
+                        <p class="card-text"><small>@book.Description</small></p>
+                    </div>
+                    <div class="card-footer">
+                        <a href="/book/@book.Id" class="btn btn-primary btn-sm">Details</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Book>? books;
+
+    protected override async Task OnInitializedAsync()
+    {
+        books = await BookService.GetAllBooksAsync();
+    }
+
+    private static string GetImageSource(byte[] imageData)
+    {
+        return $"data:image/png;base64,{Convert.ToBase64String(imageData)}";
+    }
+}

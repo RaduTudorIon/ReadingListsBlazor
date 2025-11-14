@@ -1,0 +1,125 @@
+﻿@page "/book/{id:int}"
+@using ReadingListsBlazor.Models
+@using ReadingListsBlazor.Services
+@inject IBookService BookService
+@inject IReadingListService ReadingListService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>@(book?.Title ?? "Book Details")</PageTitle>
+
+@if (book == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-4">
+                @if (book.CoverImage != null)
+                {
+                    <img src="@GetImageSource(book.CoverImage)"
+                         class="img-fluid rounded shadow"
+                         alt="@book.Title" />
+                }
+            </div>
+            <div class="col-md-8">
+                <h2>@book.Title</h2>
+                <h4 class="text-muted">by @book.Author</h4>
+
+                <div class="mt-3">
+                    <strong>Published:</strong> @book.PublishedDate.ToString("MMMM dd, yyyy")
+                </div>
+
+                <div class="mt-3">
+                    <p>@book.Description</p>
+                </div>
+
+                <div class="mt-4">
+                    <h5>Add to Reading List</h5>
+                    <div class="btn-group" role="group">
+                        <button type="button"
+                                class="btn btn-outline-primary"
+                                @onclick="() => AddToList(ReadingStatus.WantToRead)">
+                            Want to Read
+                        </button>
+                        <button type="button"
+                                class="btn btn-outline-success"
+                                @onclick="() => AddToList(ReadingStatus.Reading)">
+                            Currently Reading
+                        </button>
+                        <button type="button"
+                                class="btn btn-outline-info"
+                                @onclick="() => AddToList(ReadingStatus.Read)">
+                            Mark as Read
+                        </button>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(statusMessage))
+                {
+                    <div class="alert alert-success mt-3" role="alert">
+                        @statusMessage
+                    </div>
+                }
+
+                <div class="mt-4">
+                    <button class="btn btn-secondary" @onclick="GoBack">
+                        <span class="bi bi-arrow-left"></span> Back to Books
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Book? book;
+    private string? statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        book = await BookService.GetBookByIdAsync(Id);
+    }
+
+    private async Task AddToList(ReadingStatus status)
+    {
+        // Create a default reading list if none exists
+        var readingLists = await ReadingListService.GetAllReadingListsAsync();
+
+        var defaultList = readingLists.FirstOrDefault();
+        if (defaultList == null)
+        {
+            defaultList = await ReadingListService.CreateReadingListAsync("My Reading List");
+        }
+
+        await ReadingListService.AddBookToListAsync(Id, defaultList.Id, status);
+
+        statusMessage = status switch
+        {
+            ReadingStatus.WantToRead => "Added to 'Want to Read'",
+            ReadingStatus.Reading => "Added to 'Currently Reading'",
+            ReadingStatus.Read => "Marked as 'Read'",
+            _ => "Book added to list"
+        };
+
+        // Clear message after 3 seconds
+        await Task.Delay(3000);
+        statusMessage = null;
+        StateHasChanged();
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/books");
+    }
+
+    private static string GetImageSource(byte[] imageData)
+    {
+        return $"data:image/png;base64,{Convert.ToBase64String(imageData)}";
+    }
+}

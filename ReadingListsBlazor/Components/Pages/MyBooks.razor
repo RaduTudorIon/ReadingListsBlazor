@@ -1,0 +1,91 @@
+﻿@page "/mybooks"
+@using ReadingListsBlazor.Models
+@using ReadingListsBlazor.Services
+@inject IBookService BookService
+@inject IReadingListService ReadingListService
+@rendermode InteractiveServer
+
+<PageTitle>My Books</PageTitle>
+
+<h2>My Reading Lists</h2>
+
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <button class="nav-link @(selectedStatus == ReadingStatus.Reading ? "active" : "")"
+                @onclick="() => LoadBooks(ReadingStatus.Reading)">
+            Currently Reading
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(selectedStatus == ReadingStatus.Read ? "active" : "")"
+                @onclick="() => LoadBooks(ReadingStatus.Read)">
+            Read
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(selectedStatus == ReadingStatus.WantToRead ? "active" : "")"
+                @onclick="() => LoadBooks(ReadingStatus.WantToRead)">
+            Want to Read
+        </button>
+    </li>
+</ul>
+
+@if (booksByStatus == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (!booksByStatus.Any())
+{
+    <div class="alert alert-info">
+        No books in this category yet. Start by adding books from the collection!
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var item in booksByStatus)
+        {
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex">
+                            @if (item.Book.CoverImage != null)
+                            {
+                                <img src="@GetImageSource(item.Book.CoverImage)"
+                                     alt="@item.Book.Title"
+                                     style="width: 80px; height: 120px; object-fit: cover;"
+                                     class="me-3" />
+                            }
+                            <div class="flex-grow-1">
+                                <h5 class="card-title">@item.Book.Title</h5>
+                                <p class="card-text text-muted mb-2">by @item.Book.Author</p>
+                                <small class="text-muted">Added: @item.AddedDate.ToShortDateString()</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<ReadingListBook>? booksByStatus;
+    private ReadingStatus selectedStatus = ReadingStatus.Reading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadBooks(selectedStatus);
+    }
+
+    private async Task LoadBooks(ReadingStatus status)
+    {
+        selectedStatus = status;
+        booksByStatus = await BookService.GetBooksByStatusAsync(status);
+    }
+
+    private static string GetImageSource(byte[] imageData)
+    {
+        return $"data:image/png;base64,{Convert.ToBase64String(imageData)}";
+    }
+}
